@@ -2,4 +2,5 @@ build/
 node_modules/
 *.o
 *.out
+!tests/cases/*.out
 .DS_Store

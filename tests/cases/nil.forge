@@ -1,0 +1,9 @@
+var x;
+print x;
+print nil == nil;
+print x == nil;
+print nil == false;
+print !nil;
+if (nil) print "truthy"; else print "falsy";
+fun f() {}
+print f();
