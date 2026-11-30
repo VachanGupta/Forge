@@ -28,7 +28,8 @@ public:
         environment = globals;
     }
 
-    void interpret(std::vector<std::shared_ptr<Stmt>> statements);
+    // Returns false if a runtime error stopped execution.
+    bool interpret(std::vector<std::shared_ptr<Stmt>> statements);
 
     void executeBlock(std::vector<std::shared_ptr<Stmt>> statements, std::shared_ptr<Environment> environment);
 

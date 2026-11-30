@@ -8,6 +8,9 @@
 #include "Token.h"  
 
 class Scanner {
+public:
+    bool hadError = false;
+
 private:
     const std::string source;
     std::vector<Token> tokens;

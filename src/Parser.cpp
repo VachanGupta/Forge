@@ -56,6 +56,7 @@ shared_ptr<Stmt> Parser::varDeclaration() {
 }
 
 shared_ptr<Stmt> Parser::statement() {
+    if (match({FOR})) return forStatement();
     if (match({IF})) return ifStatement();
     if (match({WHILE})) return whileStatement();
     if (match({RETURN})) return returnStatement(); 
@@ -92,6 +93,47 @@ shared_ptr<Stmt> Parser::whileStatement() {
     consume(RIGHT_PAREN, "Expect ')' after condition.");
     shared_ptr<Stmt> body = statement();
     return make_shared<WhileStmt>(condition, body);
+}
+
+// for (init; cond; incr) body  is desugared to
+// { init; while (cond) { body; incr; } }
+shared_ptr<Stmt> Parser::forStatement() {
+    consume(LEFT_PAREN, "Expect '(' after 'for'.");
+
+    shared_ptr<Stmt> initializer;
+    if (match({SEMICOLON})) {
+        initializer = nullptr;
+    } else if (match({VAR})) {
+        initializer = varDeclaration();
+    } else {
+        initializer = expressionStatement();
+    }
+
+    shared_ptr<Expr> condition = nullptr;
+    if (!check(SEMICOLON)) {
+        condition = expression();
+    }
+    consume(SEMICOLON, "Expect ';' after loop condition.");
+
+    shared_ptr<Expr> increment = nullptr;
+    if (!check(RIGHT_PAREN)) {
+        increment = expression();
+    }
+    consume(RIGHT_PAREN, "Expect ')' after for clauses.");
+
+    shared_ptr<Stmt> body = statement();
+
+    if (increment != nullptr) {
+        body = make_shared<Block>(vector<shared_ptr<Stmt>>{body, make_shared<ExpressionStmt>(increment)});
+    }
+    if (condition == nullptr) {
+        condition = make_shared<Literal>(true);
+    }
+    body = make_shared<WhileStmt>(condition, body);
+    if (initializer != nullptr) {
+        body = make_shared<Block>(vector<shared_ptr<Stmt>>{initializer, body});
+    }
+    return body;
 }
 
 vector<shared_ptr<Stmt>> Parser::block() {
@@ -211,7 +253,7 @@ shared_ptr<Expr> Parser::finishCall(shared_ptr<Expr> callee) {
 shared_ptr<Expr> Parser::primary() {
     if (match({FALSE})) return make_shared<Literal>(false);
     if (match({TRUE})) return make_shared<Literal>(true);
-    if (match({NIL})) return make_shared<Literal>(nullptr);
+    if (match({NIL})) return make_shared<Literal>(any{});
 
     if (match({NUMBER, STRING})) {
         return make_shared<Literal>(previous().literal);
@@ -226,7 +268,8 @@ shared_ptr<Expr> Parser::primary() {
         consume(RIGHT_PAREN, "Expect ')' after expression.");
         return make_shared<Grouping>(expr);
     }
-    throw runtime_error("Expect expression.");
+    error(peek(), "Expect expression.");
+    throw runtime_error("Parse Error");
 }
 
 bool Parser::match(const vector<TokenType>& types) {
@@ -268,7 +311,12 @@ Token Parser::consume(TokenType type, string message) {
 }
 
 void Parser::error(Token token, string message) {
-    cerr << "[line " << token.line << "] Error at '" << token.lexeme << "': " << message << endl;
+    hadError = true;
+    if (token.type == END_OF_FILE) {
+        cerr << "[line " << token.line << "] Error at end: " << message << endl;
+    } else {
+        cerr << "[line " << token.line << "] Error at '" << token.lexeme << "': " << message << endl;
+    }
 }
 
 void Parser::synchronize() {

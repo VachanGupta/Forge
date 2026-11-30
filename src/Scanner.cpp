@@ -69,7 +69,8 @@ void Scanner::scanToken() {
             } else if (isalpha(c) || c == '_') {
                 scanIdentifier();  
             } else {
-                cerr << line << ": Unexpected character." << endl;
+                hadError = true;
+                cerr << "[line " << line << "] Error: Unexpected character '" << c << "'." << endl;
             }
             break;
     }
@@ -117,7 +118,8 @@ void Scanner::scanString() {
         advance();
     }
     if (isAtEnd()) {
-        cerr << line << ": Unterminated string." << endl;
+        hadError = true;
+        cerr << "[line " << line << "] Error: Unterminated string." << endl;
         return;
     }
     advance(); 

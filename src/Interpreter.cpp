@@ -34,7 +34,7 @@ public:
         } catch (ReturnException& returnValue) {
             return returnValue.value;
         }
-        return nullptr;
+        return any{};
     }
 
     string toString() override {
@@ -42,14 +42,19 @@ public:
     }
 };
 
-void Interpreter::interpret(vector<shared_ptr<Stmt>> statements) {
+bool Interpreter::interpret(vector<shared_ptr<Stmt>> statements) {
     try {
         for (const auto& statement : statements) {
             execute(statement);
         }
-    } catch (runtime_error& error) {
-        cerr << error.what() << endl;
+    } catch (const ReturnException&) {
+        cerr << "Runtime error: 'return' outside a function." << endl;
+        return false;
+    } catch (const runtime_error& error) {
+        cerr << "Runtime error: " << error.what() << endl;
+        return false;
     }
+    return true;
 }
 
 void Interpreter::execute(shared_ptr<Stmt> stmt) {
@@ -99,7 +104,7 @@ void Interpreter::visitFunctionStmt(shared_ptr<Function> stmt) {
 }
 
 void Interpreter::visitReturnStmt(shared_ptr<Return> stmt) {
-    any value = nullptr;
+    any value;
     if (stmt->value != nullptr) {
         value = evaluate(stmt->value);
     }
@@ -120,7 +125,7 @@ void Interpreter::visitPrintStmt(shared_ptr<PrintStmt> stmt) {
 }
 
 void Interpreter::visitVarStmt(shared_ptr<VarStmt> stmt) {
-    any value = nullptr;
+    any value;
     if (stmt->initializer != nullptr) {
         value = evaluate(stmt->initializer);
     }
@@ -166,7 +171,7 @@ any Interpreter::visitUnaryExpr(shared_ptr<Unary> expr) {
         case MINUS:
             checkNumberOperand(expr->op, right);
             return -any_cast<double>(right);
-        default: return nullptr;
+        default: return any{};
     }
 }
 
@@ -205,7 +210,7 @@ any Interpreter::visitBinaryExpr(shared_ptr<Binary> expr) {
             return any_cast<double>(left) <= any_cast<double>(right);
         case BANG_EQUAL: return !isEqual(left, right);
         case EQUAL_EQUAL: return isEqual(left, right);
-        default: return nullptr;
+        default: return any{};
     }
 }
 

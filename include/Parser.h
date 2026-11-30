@@ -18,6 +18,7 @@ private:
     std::shared_ptr<Stmt> statement();
     std::shared_ptr<Stmt> ifStatement();
     std::shared_ptr<Stmt> whileStatement();
+    std::shared_ptr<Stmt> forStatement();
     std::vector<std::shared_ptr<Stmt>> block();
     std::shared_ptr<Stmt> printStatement();
     std::shared_ptr<Stmt> returnStatement(); 
@@ -31,7 +32,7 @@ private:
     std::shared_ptr<Expr> factor();
     std::shared_ptr<Expr> unary();
     std::shared_ptr<Expr> call(); 
-    std::shared_ptr<Expr> finishCall(std::shared_ptr<Expr> callee); // NEW
+    std::shared_ptr<Expr> finishCall(std::shared_ptr<Expr> callee);
     std::shared_ptr<Expr> primary();
 
     bool match(const std::vector<TokenType>& types);
@@ -45,6 +46,7 @@ private:
     void synchronize();
 
 public:
+    bool hadError = false;
     Parser(std::vector<Token> tokens);
     std::vector<std::shared_ptr<Stmt>> parse(); 
 };

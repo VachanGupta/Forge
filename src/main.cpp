@@ -2,7 +2,7 @@
 #include <fstream>
 #include <sstream>
 #include <vector>
-#include <memory> 
+#include <memory>
 
 #include "../include/Scanner.h"
 #include "../include/Token.h"
@@ -11,53 +11,52 @@
 
 using namespace std;
 
-// keep interpreter alive to maintain variable state
+// Exit codes follow BSD sysexits.h.
+enum Status { OK = 0, USAGE = 64, DATA_ERROR = 65, NO_INPUT = 66, SOFTWARE_ERROR = 70 };
+
+// keep interpreter alive to maintain variable state across REPL lines
 static Interpreter interpreter;
 
-void run(string source) {
+Status run(const string& source) {
     Scanner scanner(source);
     vector<Token> tokens = scanner.scanTokens();
 
     Parser parser(tokens);
     vector<shared_ptr<Stmt>> statements = parser.parse();
 
-    if (statements.empty()) return; 
+    // Do not execute a program that failed to scan or parse.
+    if (scanner.hadError || parser.hadError) return DATA_ERROR;
 
-    try {
-        interpreter.interpret(statements);
-    } catch (const exception& e) {
-        cerr << "Runtime Error: " << e.what() << endl;
-    }
+    return interpreter.interpret(statements) ? OK : SOFTWARE_ERROR;
 }
 
-void runFile(const char* path) {
+int runFile(const char* path) {
     ifstream file(path);
     if (!file.is_open()) {
         cerr << "Could not open file " << path << endl;
-        exit(1);
+        return NO_INPUT;
     }
     stringstream buffer;
     buffer << file.rdbuf();
-    run(buffer.str());
+    return run(buffer.str());
 }
 
-void runPrompt() {
+int runPrompt() {
     string line;
     while (true) {
         cout << "> ";
         if (!getline(cin, line)) break;
         if (line.empty()) continue;
-        run(line);
+        run(line);  // errors are reported; the session keeps going
     }
+    return OK;
 }
 
 int main(int argc, char* argv[]) {
     if (argc > 2) {
-        cout << "Usage: forge [script]" << endl;
-        return 64;
-    } else if (argc == 2) {
-        runFile(argv[1]);
-    } else {
-        runPrompt();
+        cerr << "Usage: forge [script]" << endl;
+        return USAGE;
     }
+    if (argc == 2) return runFile(argv[1]);
+    return runPrompt();
 }
